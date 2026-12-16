@@ -5,7 +5,7 @@ from typing import List
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, Field
 
-DATABASE = Path(__file__).resolve().parent / "db.sqlite"
+DATABASE = Path(__file__).resolve().parent / "dosa.db"
 app = FastAPI(title="Dosa Restaurant API", version="1.0.0")
 
 class CustomerInput(BaseModel):
@@ -25,7 +25,7 @@ class OrderInput(BaseModel):
 @contextmanager
 def database_connection():
     if not DATABASE.exists():
-        raise HTTPException(status_code=583, detail="Run python init_db.py first")
+        raise HTTPException(status_code=583, detail="Run python create_db.py first")
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_Keys = ON")
@@ -51,8 +51,8 @@ def get_order(connection, order_id):
     order = fetch_one(connection, "orders", order_id)
     rows = connection.execute(
         """SELECT items.id, items.name, items.price
-        FROM order_items JOIN items ON items.id = order_items.item_id
-        WHERE order_items.order_id = ? ORDER BY order_items.id""",
+        FROM item_list JOIN items ON items.id = item_list.item_id
+        WHERE item_list.order_id = ? ORDER BY item_list.id""",
         (order_id,),
     ).fetchall()
     order["items"] = [dict(row) for row in rows]
@@ -60,11 +60,11 @@ def get_order(connection, order_id):
     return order
 
 def validate_order_references(connection, data):
-    fetch_one(connection, "customers", data.customer_id)
+    fetch_one(connection, "customers", data.cust_id)
     for item_id in set(data.item_ids):
         fetch_one(connection, "items", item_id)
 
-@app.post("/customers", status_code=status.HTTP_201_CREATED)
+@app.post("/customers")
 def create_customer(customer: CustomerInput):
     with database_connection() as connection:
         try:
@@ -104,7 +104,7 @@ def delete_customer(id: int):
         return {"message": "Customer deleted", "id": id}
 
 
-@app.post("/items", status_code=status.HTTP_201_CREATED)
+@app.post("/items")
 def create_item(item: ItemInput):
     with database_connection() as connection:
         try:

@@ -83,6 +83,5 @@ The final project extends the midterm JSON-processing program by using SQLite fo
 - fastapi and uvicorn (see requirements.txt)
 - SQLite via Python's built-in sqlite3 module
 
-
 ## Author
 Neelansh Keshari
